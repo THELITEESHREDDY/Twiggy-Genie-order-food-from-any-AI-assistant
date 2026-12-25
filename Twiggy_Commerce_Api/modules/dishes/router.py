@@ -1,6 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from Twiggy_Commerce_Api.modules.users.services import get_current_active_user
+
 from .models import Dish
 from .schemas import DishResponse
 
@@ -24,7 +26,7 @@ async def list_restaurant_dishes(
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import get_db
+from db.session import get_db
 from .models import VegType
 from .schemas import DishResponse
 from .services import list_dishes
@@ -44,6 +46,7 @@ async def get_dishes(
     is_open: bool | None = None,
     lat: float | None = Query(None, ge=-90, le=90),
     lon: float | None = Query(None, ge=-180, le=180),
+    city:str | None = None,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -57,7 +60,7 @@ async def get_dishes(
     return await list_dishes(
         db, q=q, cuisine=cuisine, veg_type=veg_type,
         min_price=min_price, max_price=max_price,
-        rating=rating, spicy=spicy, delivery_time=delivery_time,
+        rating=rating, spicy=spicy,
         is_open=is_open, lat=lat, lon=lon,
-        limit=limit, offset=offset,
+        limit=limit, offset=offset,city=city
     )

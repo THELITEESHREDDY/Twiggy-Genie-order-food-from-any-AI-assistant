@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from Twiggy_Commerce_Api.modules.users.services import get_current_active_user
 from db.session import get_db
 from .schemas import RestaurantSummaryResponse
 from .services import get_restaurant, list_restaurants

@@ -1,12 +1,13 @@
-# app/modules/cart/router.py
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from Twiggy_Commerce_Api.modules.users.services import get_current_active_user
+from modules.users.models import User
 from db.session import get_db
 from . import services
 from .schemas import AddCartItem, UpdateCartItem, CartResponse
 
-router = APIRouter(prefix="/api/cart", tags=["Cart"])
+router = APIRouter(prefix="/api/cart", tags=["Cart"],dependencies=[Depends(get_current_active_user)],)
 
 
 @router.get("", response_model=CartResponse)

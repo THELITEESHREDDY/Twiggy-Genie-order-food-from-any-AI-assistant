@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from Twiggy_Commerce_Api.modules.users.services import get_current_active_user
 from db.session import get_db
 from .schemas import OrderResponse
 from .services import (
@@ -11,7 +12,7 @@ from .services import (
     cancel_order,
 )
 
-router = APIRouter(prefix="/api/orders", tags=["Orders"])
+router = APIRouter(prefix="/api/orders", tags=["Orders"],dependencies=[Depends(get_current_active_user)],)
 
 
 @router.get("", response_model=list[OrderResponse])

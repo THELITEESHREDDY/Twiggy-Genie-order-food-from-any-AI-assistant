@@ -12,9 +12,9 @@ from ..dishes.schemas import DishResponse
 LOCAL_USER_ID = "local"
 
 
-async def ensure_cart(db: AsyncSession) -> Cart:
+async def ensure_cart(db: AsyncSession,user_id:str) -> Cart:
     cart = await db.scalar(
-        select(Cart).where(Cart.user_id == LOCAL_USER_ID)
+        select(Cart).where(Cart.user_id == user_id)
     )
     if cart is None:
         cart = Cart(user_id=LOCAL_USER_ID)
@@ -23,8 +23,8 @@ async def ensure_cart(db: AsyncSession) -> Cart:
     return cart
 
 
-async def get_cart(db: AsyncSession) -> CartResponse:
-    cart = await ensure_cart(db)
+async def get_cart(db: AsyncSession,user_id:str) -> CartResponse:
+    cart = await ensure_cart(db,user_id)
     rows = (await db.execute(
         select(CartItem, Dish)
         .join(Dish, CartItem.dish_id == Dish.id)
@@ -58,11 +58,11 @@ async def get_cart(db: AsyncSession) -> CartResponse:
         estimated_eta_minutes=None,
     )
 
-async def add_item(db: AsyncSession, dish_id: str, quantity: int):
+async def add_item(db: AsyncSession, dish_id: str, quantity: int,user_id:str):
     if await db.get(Dish, dish_id) is None:
         raise HTTPException(404, "Dish not found")
 
-    cart = await ensure_cart(db)
+    cart = await ensure_cart(db,user_id)
     item = await db.get(CartItem, (cart.id, dish_id))
     if item is None:
         db.add(CartItem(
@@ -76,9 +76,9 @@ async def add_item(db: AsyncSession, dish_id: str, quantity: int):
 
 
 async def update_item(
-    db: AsyncSession, dish_id: str, quantity: int
+    db: AsyncSession, dish_id: str, quantity: int,user_id:str
 ):
-    cart = await ensure_cart(db)
+    cart = await ensure_cart(db,user_id)
 
     result = await db.execute(
         select(CartItem).where(
@@ -98,8 +98,8 @@ async def update_item(
     return await get_cart(db)
 
 
-async def remove_item(db: AsyncSession, dish_id: str):
-    cart = await ensure_cart(db)
+async def remove_item(db: AsyncSession, dish_id: str,user_id:str):
+    cart = await ensure_cart(db,user_id)
 
     result = await db.execute(
         select(CartItem).where(
@@ -119,8 +119,8 @@ async def remove_item(db: AsyncSession, dish_id: str):
     return await get_cart(db)
 
 
-async def clear_cart(db: AsyncSession):
-    cart = await ensure_cart(db)
+async def clear_cart(db: AsyncSession,user_id:str):
+    cart = await ensure_cart(db,user_id)
 
     await db.execute(
         delete(CartItem).where(

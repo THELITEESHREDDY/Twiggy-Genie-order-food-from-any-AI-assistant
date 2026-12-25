@@ -10,6 +10,7 @@ from modules.restaurants.router import router as restaurant_router
 from modules.search.router import router as search_router
 from modules.orders.router import router as orders_router
 from modules.orders.simulator import run_simulator
+from modules.users.routers import router as users_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -33,3 +34,4 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(restaurant_router)
 app.include_router(search_router)
 app.include_router(orders_router)
+app.include_router(users_router)
