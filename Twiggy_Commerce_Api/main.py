@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 
@@ -7,7 +8,8 @@ from modules.restaurants.models import Restaurant
 from modules.dishes.models import Dish
 from modules.restaurants.router import router as restaurant_router
 from modules.search.router import router as search_router
-
+from modules.orders.router import router as orders_router
+from modules.orders.simulator import run_simulator
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,7 +20,16 @@ async def lifespan(app: FastAPI):
 
     await engine.dispose()
 
+    task = asyncio.create_task(run_simulator())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(restaurant_router)
 app.include_router(search_router)
+app.include_router(orders_router)
