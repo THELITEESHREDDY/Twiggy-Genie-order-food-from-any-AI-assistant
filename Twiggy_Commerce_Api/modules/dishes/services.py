@@ -4,13 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import Dish, VegType
 from .schemas import DishResponse
-from ..restaurants.models import Restaurant
-from ..restaurants.services import distance_km
+from modules.restaurants.models import Restaurant
+from modules.restaurants.services import distance_km
 
 
 async def list_dishes(
     db: AsyncSession,
-    *,
+    restaurant_id: str | None = None,
     q: str | None = None,
     cuisine: str | None = None,
     veg_type: VegType | None = None,
@@ -26,11 +26,15 @@ async def list_dishes(
     offset: int = 0,
 ) -> list[DishResponse]:
     stmt = select(Dish).join(Dish.restaurant)
-
+    
     if q and q.strip():
+        
         stmt = stmt.where(
             Dish.name.icontains(q.strip(), autoescape=True)
         )
+
+    if restaurant_id is not None:
+        stmt = stmt.where(Restaurant.id == restaurant_id)
     if cuisine:
         stmt = stmt.where(Restaurant.cuisine.ilike(cuisine))
     if veg_type is not None:

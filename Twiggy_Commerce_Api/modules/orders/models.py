@@ -60,3 +60,5 @@ class OrderItem(Base):
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
     quantity: Mapped[int] = mapped_column(Integer)
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    dish_name: Mapped[str] = mapped_column(String(150))
+    item_total: Mapped[Decimal] = mapped_column(Numeric(12, 2))

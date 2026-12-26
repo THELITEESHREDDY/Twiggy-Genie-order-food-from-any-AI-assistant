@@ -9,7 +9,7 @@ class Settings(BaseSettings):
    
     SECRET_KEY: str
     DATABASE_URL: str
-
+    DUMMY_HASH: str
    
     ALGORITHM : str
     ACCESS_TOKEN_EXPIRE_MINUTES : int 

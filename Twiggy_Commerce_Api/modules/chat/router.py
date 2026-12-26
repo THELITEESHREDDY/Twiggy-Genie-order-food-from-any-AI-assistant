@@ -58,5 +58,5 @@ async def add_message(
     current_user: User = Depends(get_current_active_user),
 ):
     return await services.add_user_message(
-        db, current_user.id, chat_id, payload.text
+        db, current_user.id, chat_id, payload.text,payload.role
     )

@@ -1,4 +1,3 @@
-from contextvars import Token
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, HTTPException,status
@@ -10,9 +9,10 @@ from fastapi.security import OAuth2PasswordBearer
 import jwt
 
 
-from Twiggy_Commerce_Api.config.settings import settings
+from db.session import get_db
+from config.settings import settings
 from .models import User
-from .schemas import UserLogin, UserProfileUpdate, UserRegister, UserResponse
+from .schemas import AuthResponse, UserLogin, UserProfileUpdate, UserRegister, UserResponse
 
 
 
@@ -20,7 +20,7 @@ from .schemas import UserLogin, UserProfileUpdate, UserRegister, UserResponse
 
 password_hash = PasswordHash.recommended()
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/users/login")
 
 
 
@@ -51,11 +51,12 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
 
 
 
-
 async def authenticate_user(db:AsyncSession, email: str, password: str):
-    user = await db.get(User,email)
+    user = await db.scalar(
+        select(User).where(User.email == email)
+    )
     if not user:
-        verify_password(password, "some password")
+        verify_password(password, settings.DUMMY_HASH)
         return False
     if not verify_password(password, user.hashed_password):
         return False
@@ -80,7 +81,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
 
 
 
-async def get_current_user(db:AsyncSession,token: Annotated[str, Depends(oauth2_scheme)]):
+async def get_current_user(db:Annotated[AsyncSession, Depends(get_db)],token: Annotated[str, Depends(oauth2_scheme)]):
 
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -103,7 +104,10 @@ async def get_current_user(db:AsyncSession,token: Annotated[str, Depends(oauth2_
     except jwt.InvalidTokenError:
         raise credentials_exception
     
-    user = await db(User,email)
+    user = await db.scalar(
+        select(User)
+        .where(User.email==email)
+    )
     
     if user is None:
         raise credentials_exception
@@ -113,15 +117,13 @@ async def get_current_user(db:AsyncSession,token: Annotated[str, Depends(oauth2_
 
 
 
-
-
 async def get_current_active_user(
-    db:AsyncSession,
+    db:Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ):
     if current_user.disabled:
         raise HTTPException(status_code=400, detail="Inactive user")
-    return UserResponse(current_user)
+    return UserResponse.model_validate(current_user)
 
 
 
@@ -130,9 +132,9 @@ async def get_current_active_user(
 async def login_user(
     db:AsyncSession,
     payload:UserLogin
-) -> Token:
+) -> AuthResponse:
     
-    user = authenticate_user(db, payload.email, payload.password)
+    user = await authenticate_user(db, payload.email, payload.password)
 
     if not user:
     
@@ -146,7 +148,7 @@ async def login_user(
     access_token = create_access_token(
         data={"sub": user.email}, expires_delta=access_token_expires
     )
-    return Token(access_token=access_token, token_type="bearer")
+    return AuthResponse(user=UserResponse(id=user.id,email=user.email,mobile_no=user.mobile_no,veg_type=user.veg_type,allergens=user.allergens,default_order_budget=user.default_order_budget), access_token=access_token, token_type="bearer")
 
 
 

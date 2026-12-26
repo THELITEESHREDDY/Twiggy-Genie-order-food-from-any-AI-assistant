@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from Twiggy_Commerce_Api.modules.users.models import User
-from Twiggy_Commerce_Api.modules.users.services import get_current_active_user
+from modules.users.models import User
+from modules.users.services import get_current_active_user
 from db.session import get_db
 from .schemas import OrderResponse
 from .services import (

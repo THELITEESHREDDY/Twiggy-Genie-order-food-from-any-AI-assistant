@@ -12,6 +12,7 @@ from modules.orders.router import router as orders_router
 from modules.orders.simulator import run_simulator
 from modules.users.routers import router as users_router
 from modules.chat.router import router as chats_router
+from modules.carts.router import router as cart_router
 from modules.chat import models as chat_models
 
 @asynccontextmanager
@@ -38,3 +39,4 @@ app.include_router(search_router)
 app.include_router(orders_router)
 app.include_router(users_router)
 app.include_router(chats_router)
+app.include_router(cart_router)

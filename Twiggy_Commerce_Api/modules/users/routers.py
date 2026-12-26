@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.session import get_db
@@ -25,9 +26,10 @@ async def register(
 
 @router.post("/login", response_model=AuthResponse)
 async def login(
-    payload: UserLogin,
-    db: AsyncSession = Depends(get_db),
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
+    payload = UserLogin(email=form_data.username,password=form_data.password)
     return await login_user(db, payload)
 
 

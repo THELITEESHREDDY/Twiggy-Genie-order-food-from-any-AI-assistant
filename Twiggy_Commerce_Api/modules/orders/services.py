@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 from .models import Order, OrderItem, OrderStatus
 from .schemas import OrderResponse, OrderItemResponse
-from modules.carts.services import LOCAL_USER_ID,ensure_cart
+from modules.carts.services import ensure_cart
 from modules.carts.models import Cart, CartItem
 from modules.dishes.models import Dish
 from modules.restaurants.models import Restaurant
@@ -72,7 +72,7 @@ async def get_orders(db: AsyncSession,user_id) -> list[OrderResponse]:
     )).all()
 
     return [
-        await get_order(db, order_id)
+        await get_order(db, order_id,user_id)
         for order_id in order_ids
     ]
 
@@ -96,7 +96,7 @@ async def cancel_order(db: AsyncSession, order_id: str,user_id:str) -> OrderResp
     order.status = OrderStatus.CANCELLED
     await db.commit()
 
-    return await get_order(db, order_id)
+    return await get_order(db, order_id,user_id)
 
 
 
@@ -132,7 +132,8 @@ async def place_order(db: AsyncSession,user_id:str) -> OrderResponse:
     order = Order(
         user_id=cart.user_id,
         status=OrderStatus.PLACED,
-        total_amount=Decimal("0")
+        total_amount=Decimal("0"),
+        prep_minutes=0,
     )
     db.add(order)
     await db.flush()
@@ -141,7 +142,7 @@ async def place_order(db: AsyncSession,user_id:str) -> OrderResponse:
     prep_minutes,extra_portions = 0,0
     next_transition_at = datetime.now(timezone.utc) + timedelta(seconds=10)
 
-    for cart_item, dish in rows:
+    for cart_item, dish, _ in rows:
         price = Decimal(str(dish.price))
         item_total = price * cart_item.quantity
         total += item_total
@@ -169,11 +170,16 @@ async def place_order(db: AsyncSession,user_id:str) -> OrderResponse:
     cart.updated_at = datetime.now(timezone.utc)
 
     await db.commit()
-    return await get_order(db, order.id)
+    return await get_order(db, order.id, user_id)
 
 
 async def advance_order(db: AsyncSession, order_id: str,user_id:str):
-    order = await db.get(Order, order_id)
+    order = await db.scalar(
+        select(Order).where(
+            Order.id == order_id,
+            Order.user_id == user_id,
+        )
+    )
 
     if order is None:
         raise HTTPException(404, "Order not found")
@@ -199,4 +205,4 @@ async def advance_order(db: AsyncSession, order_id: str,user_id:str):
     )
 
     await db.commit()
-    return await get_order(db, order_id,user_id=user_id)
+    return await get_order(db, order_id,user_id)

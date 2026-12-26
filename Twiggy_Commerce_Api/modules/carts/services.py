@@ -9,7 +9,6 @@ from .schemas import CartResponse, CartItemResponse
 from ..dishes.models import Dish
 from ..dishes.schemas import DishResponse
 
-LOCAL_USER_ID = "local"
 
 
 async def ensure_cart(db: AsyncSession,user_id:str) -> Cart:
@@ -17,7 +16,7 @@ async def ensure_cart(db: AsyncSession,user_id:str) -> Cart:
         select(Cart).where(Cart.user_id == user_id)
     )
     if cart is None:
-        cart = Cart(user_id=LOCAL_USER_ID)
+        cart = Cart(user_id=user_id)
         db.add(cart)
         await db.flush()
     return cart
@@ -63,7 +62,13 @@ async def add_item(db: AsyncSession, dish_id: str, quantity: int,user_id:str):
         raise HTTPException(404, "Dish not found")
 
     cart = await ensure_cart(db,user_id)
-    item = await db.get(CartItem, (cart.id, dish_id))
+    item = await db.scalar(
+        select(CartItem).where(
+            CartItem.cart_id == cart.id,
+            CartItem.dish_id == dish_id,
+        )
+    )
+    
     if item is None:
         db.add(CartItem(
             cart_id=cart.id, dish_id=dish_id, quantity=quantity
@@ -72,7 +77,7 @@ async def add_item(db: AsyncSession, dish_id: str, quantity: int,user_id:str):
         item.quantity += quantity
 
     await db.commit()
-    return await get_cart(db)
+    return await get_cart(db, user_id)
 
 
 async def update_item(
@@ -95,7 +100,7 @@ async def update_item(
     cart.updated_at = datetime.now(timezone.utc)
 
     await db.commit()
-    return await get_cart(db)
+    return await get_cart(db, user_id)
 
 
 async def remove_item(db: AsyncSession, dish_id: str,user_id:str):
@@ -116,7 +121,7 @@ async def remove_item(db: AsyncSession, dish_id: str,user_id:str):
     cart.updated_at = datetime.now(timezone.utc)
 
     await db.commit()
-    return await get_cart(db)
+    return await get_cart(db, user_id)
 
 
 async def clear_cart(db: AsyncSession,user_id:str):
@@ -131,4 +136,4 @@ async def clear_cart(db: AsyncSession,user_id:str):
     cart.updated_at = datetime.now(timezone.utc)
 
     await db.commit()
-    return await get_cart(db)
+    return await get_cart(db, user_id)

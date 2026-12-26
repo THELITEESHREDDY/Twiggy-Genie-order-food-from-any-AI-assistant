@@ -71,10 +71,10 @@ async def save_message(db: AsyncSession, user_id: str,
 
 
 async def add_user_message(db: AsyncSession, user_id: str,
-                           chat_id: str, text: str):
+                           chat_id: str, text: str, role:MessageRole):
     content = MessageContent(
         blocks=[TextBlock(text=text)]
     )
     return await save_message(
-        db, user_id, chat_id, MessageRole.USER, content
+        db, user_id, chat_id, role, content
     )

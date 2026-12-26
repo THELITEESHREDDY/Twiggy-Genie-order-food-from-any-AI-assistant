@@ -4,8 +4,7 @@ from math import asin, cos, radians, sin, sqrt
 
 from .models import Restaurant
 from .schemas import RestaurantSummaryResponse,RestaurantDetailResponse
-from ..dishes.models import Dish, VegType
-from ..dishes.services import list_dishes
+from modules.dishes.models import Dish, VegType
 
 def distance_km(lat1: float, lon1: float,
                 lat2: float, lon2: float) -> float:
@@ -103,3 +102,9 @@ async def get_restaurant(
         **summary.model_dump(),
         dishes=dishes,
     )
+
+async def list_dishes(db: AsyncSession, restaurant_id: str):
+    result = await db.scalars(
+        select(Dish).where(Dish.restaurant_id == restaurant_id)
+    )
+    return result.all()

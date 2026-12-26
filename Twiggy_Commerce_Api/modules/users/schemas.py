@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from .models import VegType
 
@@ -8,6 +8,10 @@ class AuthResponse(BaseModel):
     user: UserResponse
     access_token: str
     token_type: str = "bearer"
+
+class JWTToken(BaseModel):
+    access_token : str
+    token_type : str
 
 class UserRegister(BaseModel):
     email: EmailStr
@@ -33,6 +37,8 @@ class UserProfileUpdate(BaseModel):
 
 
 class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: str
     email: EmailStr
     mobile_no: str

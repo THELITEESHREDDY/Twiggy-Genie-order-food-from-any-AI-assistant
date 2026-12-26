@@ -60,6 +60,7 @@ class ChatCreate(BaseModel):
 
 class MessageCreate(BaseModel):
     text: str = Field(min_length=1)
+    role: MessageRole = MessageRole.USER
 
 
 class MessageResponse(BaseModel):

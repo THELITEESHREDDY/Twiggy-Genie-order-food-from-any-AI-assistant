@@ -1,4 +1,4 @@
-# modules/dishes/models.py
+
 from enum import Enum
 
 from sqlalchemy import (
@@ -12,7 +12,7 @@ from db.base import Base
 
 class VegType(str, Enum):
     VEG = "VEG"
-    NON_VEG = "NON-VEG"
+    NON_VEG = "NONVEG"
 
 
 class Dish(Base):
