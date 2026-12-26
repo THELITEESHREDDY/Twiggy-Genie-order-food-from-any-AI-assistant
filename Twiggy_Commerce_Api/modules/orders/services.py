@@ -8,9 +8,9 @@ from datetime import datetime, timedelta, timezone
 from .models import Order, OrderItem, OrderStatus
 from .schemas import OrderResponse, OrderItemResponse
 from modules.carts.services import LOCAL_USER_ID,ensure_cart
-from modules.carts.models import CartItem
+from modules.carts.models import Cart, CartItem
 from modules.dishes.models import Dish
-
+from modules.restaurants.models import Restaurant
 
 NEXT_STATUS = {
     OrderStatus.PLACED: OrderStatus.ACCEPTED,
@@ -31,11 +31,11 @@ def transition_delay_seconds(order: Order, status: OrderStatus) -> int | None:
     return None
 
 
-async def get_order(db: AsyncSession, order_id: str) -> OrderResponse:
+async def get_order(db: AsyncSession, order_id: str,user_id:str) -> OrderResponse:
     order = await db.scalar(
         select(Order).where(
             Order.id == order_id,
-            Order.user_id == LOCAL_USER_ID
+            Order.user_id == user_id
         )
     )
 
@@ -64,10 +64,10 @@ async def get_order(db: AsyncSession, order_id: str) -> OrderResponse:
 
 
 
-async def get_orders(db: AsyncSession) -> list[OrderResponse]:
+async def get_orders(db: AsyncSession,user_id) -> list[OrderResponse]:
     order_ids = (await db.scalars(
         select(Order.id)
-        .where(Order.user_id == LOCAL_USER_ID)
+        .where(Order.user_id == user_id)
         .order_by(Order.created_at.desc())
     )).all()
 
@@ -79,11 +79,11 @@ async def get_orders(db: AsyncSession) -> list[OrderResponse]:
 
 
 
-async def cancel_order(db: AsyncSession, order_id: str) -> OrderResponse:
+async def cancel_order(db: AsyncSession, order_id: str,user_id:str) -> OrderResponse:
     order = await db.scalar(
         select(Order).where(
             Order.id == order_id,
-            Order.user_id == LOCAL_USER_ID
+            Order.user_id == user_id
         )
     )
 
@@ -101,18 +101,34 @@ async def cancel_order(db: AsyncSession, order_id: str) -> OrderResponse:
 
 
 
-async def place_order(db: AsyncSession) -> OrderResponse:
-    cart = await ensure_cart(db)
+async def place_order(db: AsyncSession,user_id:str) -> OrderResponse:
+    cart = await ensure_cart(db,user_id=user_id)
 
     rows = (await db.execute(
-        select(CartItem, Dish)
+        select(CartItem, Dish, Restaurant)
         .join(Dish, CartItem.dish_id == Dish.id)
-        .where(CartItem.cart_id == cart.id)
+        .join(Restaurant, Dish.restaurant_id == Restaurant.id)
+        .join(Cart,CartItem.cart_id == Cart.id)
+        .where(
+            Cart.id == cart.id,
+            Cart.user_id == user_id
+        )
     )).all()
 
     if not rows:
         raise HTTPException(400, "Cart is empty")
 
+    closed_names = sorted({
+        restaurant.name
+        for _, _, restaurant in rows
+        if not restaurant.is_open
+    })
+
+    if closed_names:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Closed restaurants: {', '.join(closed_names)}"
+        )
     order = Order(
         user_id=cart.user_id,
         status=OrderStatus.PLACED,
@@ -123,7 +139,7 @@ async def place_order(db: AsyncSession) -> OrderResponse:
 
     total = Decimal("0")
     prep_minutes,extra_portions = 0,0
-    next_transition_at=datetime.now(timezone.utc) + timedelta(seconds=10),
+    next_transition_at = datetime.now(timezone.utc) + timedelta(seconds=10)
 
     for cart_item, dish in rows:
         price = Decimal(str(dish.price))
@@ -156,7 +172,7 @@ async def place_order(db: AsyncSession) -> OrderResponse:
     return await get_order(db, order.id)
 
 
-async def advance_order(db: AsyncSession, order_id: str):
+async def advance_order(db: AsyncSession, order_id: str,user_id:str):
     order = await db.get(Order, order_id)
 
     if order is None:
@@ -183,4 +199,4 @@ async def advance_order(db: AsyncSession, order_id: str):
     )
 
     await db.commit()
-    return await get_order(db, order_id)
+    return await get_order(db, order_id,user_id=user_id)

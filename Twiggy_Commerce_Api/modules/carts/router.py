@@ -15,32 +15,34 @@ async def get_cart(
     lat: float | None = Query(None, ge=-90, le=90),
     lon: float | None = Query(None, ge=-180, le=180),
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
     if (lat is None) != (lon is None):
         raise HTTPException(422, "Provide both lat and lon.")
-    cart = await services.get_cart(db)
+    cart = await services.get_cart(db,current_user.id)
     await db.commit()  # Persist an auto-created cart.
     return cart
 
 
 @router.post("/items", response_model=CartResponse)
-async def add_item(body: AddCartItem, db: AsyncSession = Depends(get_db)):
-    return await services.add_item(db, body.dish_id, body.quantity)
+async def add_item(body: AddCartItem, db: AsyncSession = Depends(get_db),current_user: User = Depends(get_current_active_user)):
+    return await services.add_item(db, body.dish_id, body.quantity,current_user.id)
 
 
 @router.patch("/items/{dish_id}", response_model=CartResponse)
 async def update_item(
     dish_id: str, body: UpdateCartItem,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
-    return await services.update_item(db, dish_id, body.quantity)
+    return await services.update_item(db, dish_id, body.quantity,current_user.id)
 
 
 @router.delete("/items/{dish_id}", response_model=CartResponse)
-async def remove_item(dish_id: str, db: AsyncSession = Depends(get_db)):
-    return await services.remove_item(db, dish_id)
+async def remove_item(dish_id: str, db: AsyncSession = Depends(get_db),current_user: User = Depends(get_current_active_user),):
+    return await services.remove_item(db, dish_id,current_user.id)
 
 
 @router.delete("", response_model=CartResponse)
-async def clear_cart(db: AsyncSession = Depends(get_db)):
-    return await services.clear_cart(db)
+async def clear_cart(db: AsyncSession = Depends(get_db),current_user: User = Depends(get_current_active_user),):
+    return await services.clear_cart(db,current_user.id)
